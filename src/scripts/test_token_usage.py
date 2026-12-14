@@ -1,14 +1,12 @@
-import os
-from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from langchain_community.callbacks import get_openai_callback
 
-load_dotenv()
+from src.core.config import LLM_API_KEY, LLM_BASE_URL, LLM_MODEL
 
 llm = ChatOpenAI(
-    model="deepseek-v4-pro",
-    api_key=os.getenv("DEEPSEEK_API_KEY"),
-    base_url="https://api.deepseek.com"
+    model=LLM_MODEL,
+    api_key=LLM_API_KEY,
+    base_url=LLM_BASE_URL
 )
 
 with get_openai_callback() as cb:

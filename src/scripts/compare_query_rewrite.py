@@ -1,6 +1,8 @@
 
 from src.core.query_rewrite import rewrite_query
 from src.core.rag_pipeline import get_rag_chain
+from src.core.retriever import retrieve
+from src.core.utils import format_source
 
 
 def compare_retrieval(question):
@@ -11,18 +13,10 @@ def compare_retrieval(question):
     rewritten_question = rewrite_query(question, llm)
 
     # Step 2: Retrieve using original query
-    original_docs = vector_store.max_marginal_relevance_search(
-        question,
-        k=5,
-        fetch_k=10
-    )
+    original_docs = retrieve(question)
 
     # Step 3: Retrieve using rewritten query
-    rewritten_docs = vector_store.max_marginal_relevance_search(
-        rewritten_question,
-        k=5,
-        fetch_k=10
-    )
+    rewritten_docs = retrieve(rewritten_question)
 
     print("\nOriginal Query:")
     print(question)
@@ -36,8 +30,12 @@ def compare_retrieval(question):
 
     for i, doc in enumerate(original_docs, 1):
 
+        filename, page = format_source(doc)
+
         print(f"\nDocument {i}")
         print("Chunk ID:", doc.metadata.get("chunk_id"))
+        print("File:", filename)
+        print("Page:", page)
         print("Content:", doc.page_content[:300])
 
     print("\n" + "=" * 60)
@@ -46,8 +44,12 @@ def compare_retrieval(question):
 
     for i, doc in enumerate(rewritten_docs, 1):
 
+        filename, page = format_source(doc)
+
         print(f"\nDocument {i}")
         print("Chunk ID:", doc.metadata.get("chunk_id"))
+        print("File:", filename)
+        print("Page:", page)
         print("Content:", doc.page_content[:300])
 
 

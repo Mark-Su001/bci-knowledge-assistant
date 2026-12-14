@@ -3,6 +3,8 @@ import re
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
+from .utils import format_source
+
 
 def verify_citations(answer, docs, llm):
 
@@ -26,15 +28,12 @@ def verify_citations(answer, docs, llm):
     source_context = ""
 
     for i, doc in enumerate(docs, 1):
-        source = doc.metadata.get("source", "Unknown")
-        page = doc.metadata.get("page", "Unknown")
 
-        if isinstance(page, int):
-            page += 1
+        filename, page = format_source(doc)
 
         source_context += f"""
 [Source {i}]
-File: {source}
+File: {filename}
 Page: {page}
 
 Content:

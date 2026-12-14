@@ -2,14 +2,16 @@
 from functools import lru_cache
 from langchain_huggingface import HuggingFaceEmbeddings
 
+from .config import EMBEDDING_MODEL, get_device
+
 
 @lru_cache(maxsize=1)
 def Load_embedding_model():
     print("Loading BGE embedding model...")
 
     embeddings = HuggingFaceEmbeddings(
-        model_name="BAAI/bge-small-en-v1.5",
-        model_kwargs={"device": "cuda"},
+        model_name=EMBEDDING_MODEL,
+        model_kwargs={"device": get_device()},
         encode_kwargs={"normalize_embeddings": True}
     )
 

@@ -68,7 +68,7 @@ Only include document numbers that are genuinely relevant.
     result = result.strip()
 
     # Handle the case where no documents are relevant
-    if result.upper() == "NONE":
+    if result.upper().strip().startswith("NONE"):
         return []
 
     # Extract document numbers

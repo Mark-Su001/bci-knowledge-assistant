@@ -2,8 +2,10 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
+from .utils import format_history
 
-def rewrite_query(question, llm):
+
+def rewrite_query(question, llm, history=None):
 
     prompt = ChatPromptTemplate.from_template(
         """
@@ -25,6 +27,14 @@ Important rules:
 6. Do not make the query unnecessarily broad or long.
 7. Do not answer the question.
 8. Return only the rewritten query.
+
+Conversation History:
+{history}
+
+Use the history only to resolve pronouns or elliptical
+references (e.g. "it", "its advantages") into the concrete
+entities from earlier turns. Do not carry over the previous
+answer into the new query.
 
 Examples:
 
@@ -59,7 +69,8 @@ Rewritten query:
     chain = prompt | llm | StrOutputParser()
 
     rewritten_question = chain.invoke({
-        "question": question
+        "question": question,
+        "history": format_history(history)
     })
 
     return rewritten_question.strip()

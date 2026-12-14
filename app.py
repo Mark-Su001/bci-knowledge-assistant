@@ -1,9 +1,8 @@
 
-import re
 import streamlit as st
-from pathlib import Path
 
 from src.core.rag_pipeline import ask_question
+from src.core.utils import extract_cited_sources, format_source
 
 
 # ==========================================
@@ -98,41 +97,31 @@ div.stButton > button:hover {
 # Helper Functions
 # ==========================================
 
-def extract_cited_sources(answer):
+def build_history(messages, max_turns=6):
+    """Collect recent (user, assistant) pairs from chat history."""
 
-    cited_sources = set(
-        int(num)
-        for num in re.findall(
-            r"\[Source\s+(\d+)\]",
-            answer
-        )
-    )
+    history = []
 
-    return cited_sources
+    current_question = None
 
+    for message in messages:
 
-def clean_answer(answer):
+        if message["role"] == "user":
 
-    display_answer = re.sub(
-        r"\s*\[Source\s+\d+\]",
-        "",
-        answer
-    )
+            current_question = message["content"]
 
-    return display_answer.strip()
+        elif (
+            message["role"] == "assistant"
+            and current_question is not None
+        ):
 
+            history.append(
+                (current_question, message["display_answer"])
+            )
 
-def get_source_information(doc):
+            current_question = None
 
-    source = doc.metadata.get("source", "Unknown")
-    page = doc.metadata.get("page", "Unknown")
-
-    if isinstance(page, int):
-        page += 1
-
-    filename = Path(source).name
-
-    return filename, page
+    return history[-max_turns:]
 
 
 # ==========================================
@@ -266,7 +255,7 @@ for message_index, message in enumerate(
                         if i not in cited_sources:
                             continue
 
-                        filename, page = get_source_information(doc)
+                        filename, page = format_source(doc)
 
                         st.markdown(f"**Source {i}**")
 
@@ -308,6 +297,9 @@ if st.session_state.pending_question:
 
 if user_input:
 
+    # Build conversation history from previous turns
+    history = build_history(st.session_state.messages)
+
     # Display user question
     st.session_state.messages.append({
         "role": "user",
@@ -324,9 +316,12 @@ if user_input:
 
             try:
 
-                answer, display_answer, docs, verification = (
-                    ask_question(user_input)
-                )
+                result = ask_question(user_input, history)
+
+                answer = result.answer
+                display_answer = result.display_answer
+                docs = result.docs
+                verification = result.verification
 
                 # Extract original citations
                 cited_sources = extract_cited_sources(answer)
@@ -348,7 +343,7 @@ if user_input:
                             if i not in cited_sources:
                                 continue
 
-                            filename, page = get_source_information(doc)
+                            filename, page = format_source(doc)
 
                             st.markdown(f"**Source {i}**")
 
