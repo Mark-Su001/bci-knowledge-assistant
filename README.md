@@ -61,6 +61,7 @@ flowchart TD
 ```
 BCI Knowledge Assistant/
 ├── app.py                      # Streamlit 前端入口
+|—— requirements.txt            # 必要的 python 环境
 ├── src/
 │   ├── core/                   # 核心流水线
 │   │   ├── config.py           # 集中配置(路径 / 模型 / 检索参数)
