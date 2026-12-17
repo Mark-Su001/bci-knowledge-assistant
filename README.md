@@ -2,13 +2,13 @@
 
 基于 **RAG(检索增强生成)** 的脑机接口(Brain-Computer Interface, BCI)科研问答助手。
 
-系统以 4 篇 BCI 综述论文为知识库,通过**混合检索 + 重排 + 引文校验**流水线回答问题,所有回答均严格基于检索到的原文内容,并附有逐条引文标注 `[Source N]` 及独立的事实核查报告。
+系统以多篇 BCI 综述论文为知识库,通过**混合检索 + 重排 + 引文校验**流水线回答问题,所有回答均严格基于检索到的原文内容,并附有逐条引文标注 `[Source N]` 及独立的事实核查报告。
 
 - **前端**:Streamlit 聊天界面(深色主题,支持多轮对话)
 - **LLM**:DeepSeek(OpenAI 兼容接口)
 - **嵌入模型**:`BAAI/bge-small-en-v1.5`
 - **重排模型**:`BAAI/bge-reranker-base`
-- **向量数据库**:ChromaDB(持久化,636 个文本块)
+- **向量数据库**:ChromaDB(持久化)
 
 ## ✨ 核心特性
 
@@ -79,19 +79,10 @@ BCI Knowledge Assistant/
 │   ├── evaluation/             # 检索评估(Precision@5, MRR@5)
 │   └── scripts/                # 环境检查 / 对比实验脚本
 ├── data/
-│   └── papers/                 # 4 篇 BCI 综述论文(PDF,已纳入版本库)
+│   └── papers/                 # BCI 综述论文(PDF,已纳入版本库)
 └── database/
     └── chroma_db/              # ChromaDB 持久化向量库(git 忽略,需本地构建)
 ```
-
-### 知识库论文
-
-| 论文 | 年份 / 来源 | 页数 |
-|---|---|---|
-| EEG-based BCIs: A Survey of Recent Studies (Gu et al.) | IEEE | 22 |
-| Current Status, Challenges, and Possible Solutions of EEG-Based BCI (Rashid et al.) | Front. Neurorobotics, 2020 | 35 |
-| A Review on Signal Processing Approaches to Reduce Calibration Time (Huang et al.) | Front. Neuroscience, 2021 | 19 |
-| State-of-the-Art on Brain-Computer Interface Technology (Peksa & Mamchur) | Sensors, 2023 | 28 |
 
 ## 🚀 快速开始
 
@@ -102,13 +93,7 @@ BCI Knowledge Assistant/
 
 ### 2. 安装依赖
 
-项目暂无 `requirements.txt`,请使用 pip 安装以下主要依赖:
-
-```bash
-pip install streamlit chromadb langchain-core langchain-community langchain-openai \
-    langchain-chroma langchain-huggingface langchain-text-splitters \
-    sentence-transformers rank-bm25 pypdf python-dotenv torch
-```
+请参考`requirements.txt`文件
 
 ### 3. 配置环境变量
 
@@ -179,7 +164,6 @@ python -m src.evaluation.evaluate_retriever
 ## ⚠️ 已知事项
 
 - **Windows 路径**:Chroma 元数据中存储的 `source` 为 Windows 相对路径,在 Linux/macOS 上重新建库后存储格式会变化(仅用于展示文件名,不影响功能)。
-- **重复代码**:`src/evaluation/evaluate_metrixs.py`(拼写有误)为废弃的指标函数副本,`evaluation_questions.py` 为未使用的题目副本,待清理。
 - 回答过程中各模块的 token 消耗会实时打印到终端,便于成本观测。
 
 ## 📝 回答流程示例
@@ -190,6 +174,3 @@ python -m src.evaluation.evaluate_retriever
 >
 > 每条 `[Source N]` 可在「Citation Viewer」中查看对应原文片段,「Citation Verification」报告逐条说明该引文是否真实支持论断。
 
-## 📄 License
-
-MIT(如适用,请根据实际情况补充)

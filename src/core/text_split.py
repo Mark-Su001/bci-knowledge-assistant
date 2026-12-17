@@ -7,6 +7,17 @@ def split_documents(documents):
   text_splitter = RecursiveCharacterTextSplitter(
     chunk_size = 800,
     chunk_overlap = 150,
+    separators=[
+      "\n\n",
+      "\n",
+      ". ",
+      "? ",
+      "! ",
+      "; ",
+      ", ",
+      " ",
+      ""
+            ]
     
   )
   documents = filter_references(documents)

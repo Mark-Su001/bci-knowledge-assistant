@@ -58,6 +58,30 @@ Rules:
    Not Supported.
 6. Do not invent evidence.
 
+Additional Verification Rules:
+
+1. Evaluate each claim independently.
+
+2. A claim should be marked as Supported only
+   when all its key statements are explicitly
+   supported by the cited source.
+
+3. If only part of a claim is supported,
+   mark it as Partially Supported.
+
+4. Do not generalize findings from a single
+   paper to the entire research field.
+
+5. Preserve the original scope, conditions,
+   and limitations of the cited source.
+
+6. Distinguish between the authors' opinions,
+   reported experimental findings, and
+   established scientific conclusions.
+
+7. Consider the publication date when evaluating
+   claims about research trends or literature reviews.
+
 Invalid citation numbers detected:
 {invalid_ids}
 
