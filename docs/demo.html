@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BCI Knowledge Assistant · Citation demo</title>
+<style>
+* { box-sizing: border-box }
+:root { color-scheme: dark; --mint: #63edd2; --muted: #a4bbca; --line: #28404e }
+body { margin: 0; color: #f3f8ff; background: #08131f; font: 16px/1.65 "Segoe UI", "Microsoft YaHei", sans-serif }
+main { width: min(1100px, 92%); margin: auto; padding: 26px 0 }
+header, nav, footer, .brand, .meta { display: flex; align-items: center; gap: 12px }
+header, footer, .meta { justify-content: space-between }
+header { padding-bottom: 21px; border-bottom: 1px solid var(--line) }
+.brand { font-size: 20px; font-weight: 650; line-height: 1.2 }
+svg { color: var(--mint); flex-shrink: 0 }
+#language { flex-shrink: 0; white-space: nowrap }
+button, a { color: var(--mint); font: inherit; cursor: pointer }
+button { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 7px 15px; font-size: 15px }
+button:hover, button[aria-pressed=true] { color: var(--mint); background: #103337; border-color: #3db6a5 }
+button:focus-visible, a:focus-visible { outline: 3px solid #f6c77c; outline-offset: 3px }
+a { text-underline-offset: 4px }
+nav { flex-wrap: wrap; margin: 25px 0 18px }
+nav button { color: var(--muted) }
+h1 { margin: 0 0 24px; font-size: clamp(26px,3vw,36px); line-height: 1.35 }
+article { display: grid; grid-template-columns: 1fr 1.08fr; gap: 28px; align-items: start }
+h2, .meta { font-size: 15px; color: var(--muted); font-weight: 500; margin: 0 0 13px }
+.claim { display: block; width: 100%; text-align: left; color: #e0eaf1; padding: 18px 20px; font-size: 18px; margin-bottom: 13px; background: #101f2e; border-radius: 12px }
+.claim[aria-pressed=true] { color: #f3f8ff; box-shadow: inset 3px 0 var(--mint) }
+.tag { display: block; font: bold 14px Consolas, monospace; color: var(--mint); margin-bottom: 9px }
+aside { padding: 22px 26px; border: 1px solid #344c60; background: #122438; border-radius: 12px }
+aside .tag { margin: 0 }
+blockquote { margin: 18px 0; font: 22px/1.5 Georgia, serif }
+mark { background: #154647; color: #93ffe6 }
+#paper { font-size: 15px }
+#note { border-top: 1px solid #344c60; padding-top: 15px; margin: 18px 0 0; color: #d7e6f2 }
+#status { font-weight: 600; color: var(--mint); margin-right: 10px }
+#status.limited { color: #ffd591 }
+footer { margin-top: 28px; padding-top: 17px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; flex-wrap: wrap }
+@media (max-width: 740px) {
+  article { grid-template-columns: 1fr; gap: 8px }
+  .brand { font-size: 16px }
+  nav { gap: 7px }
+  button { padding: 6px 10px; font-size: 14px }
+  blockquote { font-size: 19px }
+  aside { padding: 18px }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <svg width="44" height="36" viewBox="0 0 44 36" aria-hidden="true">
+        <path d="M2 18h7l4-9 6 24 6-30 6 23 4-8h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+      BCI Knowledge Assistant
+    </div>
+    <button id="language" type="button">English</button>
+  </header>
+  <noscript>请启用 JavaScript 查看离线示例。 Enable JavaScript to explore the examples.</noscript>
+  <nav id="topics"></nav>
+  <h1 id="question"></h1>
+  <article>
+    <section>
+      <h2 id="hint"></h2>
+      <div id="claims"></div>
+    </section>
+    <aside id="evidence" aria-live="polite">
+      <div class="meta"><span class="tag" id="source"></span><span id="page"></span></div>
+      <blockquote lang="en" id="quote"></blockquote>
+      <a id="paper" target="_blank" rel="noopener"></a>
+      <p id="note"><span id="status"></span><span id="reason"></span></p>
+    </aside>
+  </article>
+  <footer>
+    <span id="disclaimer"></span>
+    <a href="https://github.com/Mark-Su001/bci-knowledge-assistant" target="_blank" rel="noopener">GitHub ↗</a>
+  </footer>
+</main>
+<script>
+const huang = { name: 'Huang et al. (2021)', file: 'fnins-15-733546.pdf', page: 2 };
+const xu = { name: 'Xu et al. (2021)', file: '11571_2021_Article_9676.pdf', page: 6 };
+const peksa = { name: 'Peksa & Mamchur (2023)', file: 'sensors-23-06001.pdf', page: 9 };
+const p300 = {
+  paper: huang,
+  passage: ['For example, the P300 ERP can be detected after a rare and relevant stimulus onset, ', 'with a latency around 300 ms', '.'],
+  claim: ['P300 是一种事件相关电位，可能在罕见且与任务相关的刺激出现后约 300 毫秒被检测到。', 'P300 is an event-related potential detectable about 300 ms after a rare, relevant stimulus.'],
+  reason: ['原文给出了刺激条件和大致潜伏期。“约 300 毫秒”保留了作者的限定。', 'The passage describes the stimulus and gives an approximate latency. The word “about” matters.']
+};
+const examples = [
+  {
+    label: ['P300 与 SSVEP', 'P300 vs. SSVEP'],
+    question: ['P300 和 SSVEP 的脑电响应有什么区别？', 'How do P300 and SSVEP responses differ?'],
+    items: [p300, {
+      paper: xu,
+      passage: ['In SSVEP, a sinusoidally flickering visual stimulus elicits a stable VEP of small amplitude ', 'with the corresponding flickering frequency', ' (Vialatte et al. 2010).'],
+      claim: ['在 SSVEP 范式中，按正弦规律闪烁的视觉刺激会引发稳定的小幅视觉诱发电位，其频率与闪烁频率对应。', 'In SSVEP, a sinusoidally flickering visual stimulus evokes a small, steady visual response at the flicker frequency.'],
+      reason: ['这里描述的是响应频率与刺激频率的关系。仅凭这两段话无法比较两种范式的准确率。', 'This links the response frequency to the flicker frequency. The two passages cannot establish which paradigm is more accurate.']
+    }]
+  },
+  {
+    label: ['运动想象', 'Motor imagery'],
+    question: ['做运动想象任务时，需要真的动手吗？', 'Do you need to move your hand during motor imagery?'],
+    items: [{
+      paper: peksa,
+      passage: ['Motor imagery (MI) is a BCI paradigm where users are asked to imagine themselves performing certain movements ', 'without actually moving any body parts', ' [68].'],
+      claim: ['不需要。运动想象要求参与者在脑海中模拟动作，身体保持不动。', 'No. Participants imagine making a movement while keeping their body still.'],
+      reason: ['原文明确区分了想象动作和实际动作。', 'The authors explicitly distinguish imagining a movement from performing it.']
+    }, {
+      paper: huang,
+      passage: ['The mostly used MI tasks include ', 'left hand, right hand, foot, and tongue MI', ' (Kumar and Inbarani, 2017; She et al., 2020).'],
+      claim: ['常见任务包括想象左手、右手、脚或舌头的动作。', 'Common tasks include imagining movements of the left hand, right hand, foot or tongue.'],
+      reason: ['作者列举了常见任务，其他运动想象任务也可能存在。', 'The list gives common examples and leaves room for other tasks.']
+    }]
+  },
+  {
+    label: ['证据不足', 'Insufficient evidence'],
+    question: ['每个人的 P300 都恰好在 300 毫秒出现吗？', 'Does P300 occur at exactly 300 ms in everyone?'],
+    limited: true,
+    items: [{
+      ...p300,
+      claim: ['这段原文不足以确定每个人的精确潜伏期。它只给出了一个近似时间。', 'This excerpt gives an approximate latency. It cannot establish an exact time for every person.'],
+      reason: ['“around” 表示大约。原文没有报告每位参与者的潜伏期，无法推出“每个人都恰好如此”。', '“Around” is approximate. Without individual latencies, the universal claim is unsupported.']
+    }]
+  }
+];
+const el = id => document.getElementById(id);
+let language = location.hash === '#en' ? 1 : 0;
+let topic = 0;
+let selected = 0;
+function showEvidence(index) {
+  selected = index;
+  const example = examples[topic];
+  const {paper, passage, reason} = example.items[index];
+  Array.from(el('claims').children).forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+  el('source').textContent = '[Source ' + (index + 1) + ']';
+  el('page').textContent = language ? 'PDF page ' + paper.page : 'PDF 第 ' + paper.page + ' 页';
+  const mark = document.createElement('mark');
+  mark.textContent = passage[1];
+  el('quote').replaceChildren('“' + passage[0], mark, passage[2] + '”');
+  el('paper').textContent = paper.name + (language ? ' · View PDF ↗' : ' · 查看论文 ↗');
+  el('paper').href = 'https://github.com/Mark-Su001/bci-knowledge-assistant/blob/master/data/papers/' + paper.file;
+  el('status').classList.toggle('limited', !!example.limited);
+  el('status').textContent = (example.limited ? ['证据不足', 'Insufficient evidence'] : ['原文支持', 'Supported'])[language];
+  el('reason').textContent = reason[language];
+}
+function showTopic(index, item = 0) {
+  topic = index;
+  const example = examples[index];
+  Array.from(el('topics').children).forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+  el('question').textContent = example.question[language];
+  el('hint').textContent = (example.limited
+    ? ['拒答示例 · 对照相关段落', 'Abstention example · Check the passage']
+    : ['示例回答 · 选择一句查看原文', 'Sample answer · Select a claim to see its source'])[language];
+  el('claims').replaceChildren(...example.items.map(({claim}, i) => {
+    const button = document.createElement('button');
+    button.className = 'claim';
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = example.limited ? ['暂不下结论', 'Answer withheld'][language] : '[Source ' + (i + 1) + ']';
+    button.append(tag, claim[language]);
+    button.onclick = () => {
+      showEvidence(i);
+      if (matchMedia('(max-width: 740px)').matches) el('evidence').scrollIntoView({block: 'nearest'});
+    };
+    return button;
+  }));
+  showEvidence(item);
+}
+function render() {
+  document.documentElement.lang = language ? 'en' : 'zh-CN';
+  el('language').textContent = language ? '中文' : 'English';
+  el('disclaimer').textContent = language
+    ? 'Offline demo · Curated examples and notes · No live retrieval or model calls'
+    : '离线演示 · 问答与核查说明均为预写示例，未执行实时检索或模型调用';
+  el('topics').replaceChildren(...examples.map(({label}, i) => {
+    const button = document.createElement('button');
+    button.textContent = label[language];
+    button.onclick = () => showTopic(i);
+    return button;
+  }));
+  showTopic(topic, selected);
+}
+el('language').onclick = () => { language = 1 - language; render(); };
+render();
+</script>
+</body>
+</html>

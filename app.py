@@ -1,7 +1,6 @@
 
 import streamlit as st
 
-from src.core.rag_pipeline import ask_question
 from src.core.utils import extract_cited_sources, format_source
 
 
@@ -124,6 +123,33 @@ def build_history(messages, max_turns=6):
     return history[-max_turns:]
 
 
+def render_answer(message):
+    """Keep claim markers visible, including when replaying past turns."""
+    st.markdown(message["content"])
+    docs = message["docs"]
+    cited = message["cited_sources"]
+    missing = cited.difference(range(1, len(docs) + 1))
+    if missing:
+        markers = ", ".join(f"[Source {i}]" for i in sorted(missing))
+        st.warning(f"No matching passage for {markers}")
+
+    with st.expander("📚 Citation Viewer"):
+        if not cited:
+            st.info("No citations were generated.")
+        for i, doc in enumerate(docs, 1):
+            if i in cited:
+                filename, page = format_source(doc)
+                st.markdown(f"**Source {i}**")
+                st.caption(f"File: {filename} | PDF page: {page}")
+                st.text(doc.page_content)
+
+    with st.expander("🔍 Citation Verification"):
+        st.caption("Model assessment. Check the original passages before citing.")
+        st.markdown(message["verification"])
+
+    st.caption(f"Passages retained after filtering: {len(docs)}")
+
+
 # ==========================================
 # Sidebar
 # ==========================================
@@ -147,7 +173,8 @@ with st.sidebar:
     st.markdown("""
     - PDF-based Knowledge Retrieval
     - Query Rewriting
-    - MMR Retrieval
+    - MMR + BM25 Hybrid Retrieval
+    - Cross-Encoder Reranking
     - Context Filtering
     - Context Sufficiency Detection
     - Citation Verification
@@ -223,58 +250,12 @@ st.divider()
 # Display Chat History
 # ==========================================
 
-for message_index, message in enumerate(
-    st.session_state.messages
-):
-
+for message in st.session_state.messages:
     with st.chat_message(message["role"]):
-
         if message["role"] == "user":
-
             st.markdown(message["content"])
-
         else:
-
-            # Display clean answer without citations
-            st.markdown(message["display_answer"])
-
-            # Citation Viewer
-            with st.expander("📚 Citation Viewer"):
-
-                cited_sources = message["cited_sources"]
-                docs = message["docs"]
-
-                if not cited_sources:
-
-                    st.info("No citations were generated.")
-
-                else:
-
-                    for i, doc in enumerate(docs, 1):
-
-                        if i not in cited_sources:
-                            continue
-
-                        filename, page = format_source(doc)
-
-                        st.markdown(f"**Source {i}**")
-
-                        st.caption(
-                            f"File: {filename} | Page: {page}"
-                        )
-
-                        st.markdown("Original passage:")
-
-                        st.markdown(
-                            f"> {doc.page_content}"
-                        )
-
-                        st.divider()
-
-            # Citation Verification
-            with st.expander("🔍 Citation Verification"):
-
-                st.markdown(message["verification"])
+            render_answer(message)
 
 
 # ==========================================
@@ -316,75 +297,19 @@ if user_input:
 
             try:
 
+                from src.core.rag_pipeline import ask_question
+
                 result = ask_question(user_input, history)
-
-                answer = result.answer
-                display_answer = result.display_answer
-                docs = result.docs
-                verification = result.verification
-
-                # Extract original citations
-                cited_sources = extract_cited_sources(answer)
-
-                # Display clean answer
-                st.markdown(display_answer)
-
-                # Citation Viewer
-                with st.expander("📚 Citation Viewer"):
-
-                    if not cited_sources:
-
-                        st.info("No citations were generated.")
-
-                    else:
-
-                        for i, doc in enumerate(docs, 1):
-
-                            if i not in cited_sources:
-                                continue
-
-                            filename, page = format_source(doc)
-
-                            st.markdown(f"**Source {i}**")
-
-                            st.caption(
-                                f"File: {filename} | Page: {page}"
-                            )
-
-                            st.markdown("Original passage:")
-
-                            st.markdown(
-                                f"> {doc.page_content}"
-                            )
-
-                            st.divider()
-
-                # Citation Verification
-                with st.expander("🔍 Citation Verification"):
-
-                    st.markdown(verification)
-
-                # Retrieved document count
-                st.caption(
-                    f"Retrieved relevant documents: {len(docs)}"
-                )
-
-                # Save conversation
-                st.session_state.messages.append({
-
+                message = {
                     "role": "assistant",
-
-                    "content": answer,
-
-                    "display_answer": display_answer,
-
-                    "docs": docs,
-
-                    "cited_sources": cited_sources,
-
-                    "verification": verification
-
-                })
+                    "content": result.answer,
+                    "display_answer": result.display_answer,
+                    "docs": result.docs,
+                    "cited_sources": extract_cited_sources(result.answer),
+                    "verification": result.verification,
+                }
+                render_answer(message)
+                st.session_state.messages.append(message)
 
             except Exception as e:
 
