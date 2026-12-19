@@ -28,6 +28,7 @@ class CitationUITest(unittest.TestCase):
         self.assertFalse(self.ui.error)
 
     def test_citations_survive_follow_up_but_stay_out_of_prompt_history(self):
+        self.ui.button(key="language").click().run()
         docs = [
             SimpleNamespace(metadata={"source": "a.pdf", "page": 0}, page_content="Unused"),
             SimpleNamespace(metadata={"source": "b.pdf", "page": 5}, page_content="Evidence"),
@@ -40,6 +41,24 @@ class CitationUITest(unittest.TestCase):
         self.assertEqual([t.value for t in self.ui.text], ["Evidence"])
         self.assertIn("File: b.pdf | PDF page: 6", [c.value for c in self.ui.caption])
         self.assertEqual(self.ui.info[0].value, "No citations were generated.")
+
+    def test_example_does_not_send_until_submitted(self):
+        self.ui.button(key="sample_1").click().run()
+        self.ask.assert_not_called()
+        self.assertFalse(self.ui.exception)
+        self.assertFalse(self.ui.chat_message)
+
+    def test_switch_language_and_clear_chat(self):
+        doc = SimpleNamespace(metadata={"source": "paper.pdf", "page": 2}, page_content="Text")
+        self.submit("问题", "回答 [Source 1]", "回答", [doc])
+        self.assertIn("paper.pdf · PDF 第 3 页", [c.value for c in self.ui.caption])
+        self.ui.button(key="language").click().run()
+        self.assertIn("File: paper.pdf | PDF page: 3", [c.value for c in self.ui.caption])
+        self.ask.assert_called_once()
+        self.ui.button(key="new_chat").click().run()
+        self.assertFalse(self.ui.exception)
+        self.assertFalse(self.ui.chat_message)
+        self.assertIn("P300", self.ui.button(key="sample_1").label)
 
     def test_unmatched_citation_is_flagged(self):
         self.submit("Question?", "Claim [Source 9]", "Claim", [])
