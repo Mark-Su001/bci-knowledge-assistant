@@ -1,14 +1,58 @@
-# 🧠 BCI Knowledge Assistant
+# BCI Knowledge Assistant · 脑机接口论文问答
 
-基于 **RAG(检索增强生成)** 的脑机接口(Brain-Computer Interface, BCI)科研问答助手。
+**一句回答，能追到哪篇论文的哪一页？** 用中文或英文提问，在回答中找到 `[Source N]`，再打开引文查看器核对原文。项目随附 [9 篇 BCI 与 EEG 论文](data/papers)，支持多轮追问。
 
-系统以多篇 BCI 综述论文为知识库,通过**混合检索 + 重排 + 引文校验**流水线回答问题,所有回答均严格基于检索到的原文内容,并附有逐条引文标注 `[Source N]` 及独立的事实核查报告。
+[English guide](README.en.md) · [离线演示](docs/demo.html) · [运行完整应用](#quickstart) · [贡献评测问题](#contribute)
 
-- **前端**:Streamlit 聊天界面(深色主题,支持多轮对话)
-- **LLM**:DeepSeek(OpenAI 兼容接口)
-- **嵌入模型**:`BAAI/bge-small-en-v1.5`
-- **重排模型**:`BAAI/bge-reranker-base`
-- **向量数据库**:ChromaDB(持久化)
+[![中英双语离线演示。选择 P300 的回答，核对 PDF 第 2 页中的约 300 毫秒。](docs/preview.png)](docs/demo.html)
+
+**免安装体验**　打开 [demo.html](docs/demo.html)，点击文件右上角的 **Download raw file**，双击下载的文件。切换 P300 与 SSVEP、运动想象、证据不足三个示例，点选句子查看英文原文。截图来自这个独立演示。示例回答和核查说明均预先编写，查看完整论文链接时才需要联网。
+
+<details>
+<summary>直接在 GitHub 看一个例子 · 每个人的 P300 都恰好在 300 毫秒出现吗？</summary>
+
+仅凭这段证据，无法得出每个人都恰好在这一时刻出现 P300 的结论。
+
+> For example, the P300 ERP can be detected after a rare and relevant stimulus onset, with a latency **around 300 ms**.
+
+[Huang 等，2021，PDF 第 2 页](data/papers/fnins-15-733546.pdf) 用了 **around**。它给出了近似时间，没有给出每位参与者的潜伏期。这里演示的是如何识别一个原文无法支持的限定词。
+
+</details>
+
+<a id="quickstart"></a>
+## 运行完整应用
+
+建议使用 Python 3.13。已下载项目的用户可直接在项目根目录创建虚拟环境。
+
+```bash
+git clone https://github.com/Mark-Su001/bci-knowledge-assistant.git
+cd bci-knowledge-assistant
+python -m venv .venv
+```
+
+Windows PowerShell 执行 `.\.venv\Scripts\Activate.ps1`，macOS 或 Linux 执行 `source .venv/bin/activate`。
+
+```bash
+python -m pip install -r requirements-app.txt
+```
+
+[运行依赖](requirements-app.txt) 不指定 CUDA 构建。程序检测到可用的 CUDA 时使用 GPU，否则使用 CPU。原始 [环境快照](requirements.txt) 保留了 `+cu130` 版本，供复现原环境时参考。
+
+**首次建库**会下载嵌入模型，无需 API 密钥。已有索引请先备份，命令会删除并重建 `database/chroma_db/`。
+
+```bash
+python -m src.core.vector_store
+```
+
+将 [.env.example](.env.example) 复制为 `.env`，填入 `DEEPSEEK_API_KEY`。已有 `.env` 时直接编辑，避免覆盖。启动应用后，试着问“P300 和 SSVEP 有什么区别？”，再追问“哪段原文提到了刺激频率？”
+
+```bash
+python -m streamlit run app.py
+```
+
+首次提问会加载重排模型。在线问答会将问题、部分对话历史和检索片段发送到配置的模型服务，可能产生费用。请勿提交密钥或上传敏感材料。
+
+**如何核对回答**　按正文编号在 **Citation Viewer** 中查找文件名、PDF 页码和原文。**Citation Verification** 展示同一模型另一次调用的判断，可能出错。编号只在当前回答中有效。若模型判断证据不足，系统会跳过答案生成。
 
 ## ✨ 核心特性
 
@@ -18,8 +62,8 @@
 | **Cross-Encoder 重排** | 融合后取前 20 候选,由 bge-reranker-base 精排,返回 Top 5 |
 | **查询改写** | 结合多轮对话历史,将口语化提问改写成检索友好的查询(解析代词指代) |
 | **上下文过滤** | LLM 对候选文本块做相关性过滤,无关内容不进提示词 |
-| **上下文充分性检查** | 检索内容不足时直接拒答,不编造答案 |
-| **引文生成与校验** | 回答逐句标注 `[Source N]`,随后独立校验每条引文是否真实支持对应论断 |
+| **上下文充分性检查** | 模型判定检索内容不足时跳过答案生成 |
+| **引文生成与校验** | 回答逐句标注 `[Source N]`,随后由同一模型另行检查引文能否支持论断 |
 | **多轮对话** | 保留最近 6 轮对话历史,支持追问与代词指代 |
 | **Token 追踪** | 按流水线模块统计 token 消耗,控制成本 |
 
@@ -61,7 +105,9 @@ flowchart TD
 ```
 BCI Knowledge Assistant/
 ├── app.py                      # Streamlit 前端入口
-|—— requirements.txt            # 必要的 python 环境
+├── requirements-app.txt        # 运行依赖
+├── docs/demo.html              # 独立双语演示
+├── tests/                      # Streamlit 界面回归测试
 ├── src/
 │   ├── core/                   # 核心流水线
 │   │   ├── config.py           # 集中配置(路径 / 模型 / 检索参数)
@@ -85,49 +131,9 @@ BCI Knowledge Assistant/
     └── chroma_db/              # ChromaDB 持久化向量库(git 忽略,需本地构建)
 ```
 
-## 🚀 快速开始
-
-### 1. 环境要求
-
-- Python 3.13+
-- (可选)NVIDIA GPU + CUDA——检测到可用时自动使用,否则回退 CPU
-
-### 2. 安装依赖
-
-请参考`requirements.txt`文件
-
-### 3. 配置环境变量
-
-在项目根目录创建 `.env` 文件(已加入 `.gitignore`):
-
-```bash
-DEEPSEEK_API_KEY=你的密钥
-# 可选配置
-# DEEPSEEK_MODEL=deepseek-v4-pro        # 默认值
-# DEEPSEEK_BASE_URL=https://api.deepseek.com  # 默认值
-```
-
-### 4. 构建向量数据库
-
-`database/chroma_db/` 未纳入版本库,**首次运行前必须构建**(构建过程无需 API Key):
-
-```bash
-python -m src.core.vector_store
-```
-
-> ⚠️ 该命令会删除并重建 `database/chroma_db/` 下的全部数据;首次运行会自动从 HuggingFace 下载嵌入模型。
-
-### 5. 启动应用
-
-```bash
-streamlit run app.py
-```
-
-浏览器将自动打开聊天界面,侧边栏提供示例问题,可直接点击体验。
-
 ## ⚙️ 配置说明
 
-所有配置集中在 `src/core/config.py`,修改一处即可全局生效:
+模型、路径和检索参数见 [config.py](src/core/config.py)。历史轮数由 [app.py](app.py) 和 [utils.py](src/core/utils.py) 控制。
 
 | 参数 | 默认值 | 说明 |
 |---|---|---|
@@ -162,16 +168,13 @@ python -m src.evaluation.evaluate_retriever
 | `python -m src.scripts.check_environment` | 检查依赖环境与版本 |
 | `python -m src.scripts.test_token_usage` | 测试 LLM 调用与 token 统计 |
 
-## ⚠️ 已知事项
+<a id="contribute"></a>
+## 帮忙验证一个问题
 
-- **Windows 路径**:Chroma 元数据中存储的 `source` 为 Windows 相对路径,在 Linux/macOS 上重新建库后存储格式会变化(仅用于展示文件名,不影响功能)。
-- 回答过程中各模块的 token 消耗会实时打印到终端,便于成本观测。
+欢迎在 [Issues](https://github.com/Mark-Su001/bci-knowledge-assistant/issues) 提交一个可以核查的 BCI 问题。写明**问题、预期回答或拒答理由、仓库内 PDF 文件名和页码**。尤其欢迎容易把“可能”误读成“一定”的例子。请勿粘贴密钥、完整日志或个人信息。
 
-## 📝 回答流程示例
+修改界面后可用固定的问答结果测试引文展示、历史回放和无效编号，无需 API 密钥或向量库。
 
-> **用户**:What are the main challenges of EEG-based BCIs?
->
-> **助手**:EEG-based BCIs face several key challenges, including ... [Source 1][Source 3]
->
-> 每条 `[Source N]` 可在「Citation Viewer」中查看对应原文片段,「Citation Verification」报告逐条说明该引文是否真实支持论断。
-
+```bash
+python -m unittest discover -s tests -v
+```
