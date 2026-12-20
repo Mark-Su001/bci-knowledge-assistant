@@ -12,6 +12,8 @@ Open [demo.html](docs/demo.html), select **Download raw file**, open the saved f
 
 ## Run the Streamlit app
 
+The [home screen](docs/app.png) opens in Chinese. Select **EN** to switch to English. Click an example to edit it before sending, or open **Library** to browse local PDFs and view the bundled papers on GitHub. **New chat** clears the current conversation.
+
 Use Python 3.13. Start in the directory where you want to clone the project.
 
 ```bash
